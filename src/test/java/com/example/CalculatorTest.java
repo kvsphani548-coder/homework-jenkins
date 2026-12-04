@@ -9,12 +9,12 @@ public class CalculatorTest {
 
     @Test
     void testAddition() {
-        assertEquals(15, calculator.add(10, 5));
+        assertEquals(5, calculator.add(2, 3));
     }
 
     @Test
     void testSubtraction() {
-        assertEquals(5, calculator.subtract(10, 5));
+        assertEquals(-1, calculator.subtract(5, 6));
     }
 
     @Test
