@@ -1,9 +1,10 @@
+
 pipeline {
     agent any
 
     environment {
         APP_NAME = 'jenkins-day3-java'
-        DEPLOY_HOST = '172.31.32.31'
+        DEPLOY_HOST = '172.31.7.84'
         DEPLOY_USER = 'ubuntu'
         JAR_FILE = 'jenkins-day3-java-1.0-SNAPSHOT.jar'
     }
@@ -13,61 +14,57 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
-                echo 'Source code downloaded'
+                echo 'Source code downloaded successfully'
             }
         }
 
         stage('Build') {
             steps {
                 sh 'mvn clean compile'
+                echo 'Build completed successfully'
             }
         }
 
         stage('Test') {
             steps {
                 sh 'mvn test'
+                echo 'Tests completed successfully'
             }
         }
 
         stage('Package') {
             steps {
-                sh 'mvn package'
-                archiveArtifacts artifacts: 'target/*.jar',
-                                 fingerprint: true
+                sh 'mvn package -DskipTests'
+                sh 'ls -lh target/'
+                echo 'JAR package created successfully'
             }
         }
 
-        stage('Deploy to AWS EC2') {
+        stage('Deploy') {
             steps {
-                sshagent(credentials: ['ec2-deploy-key']) {
-                    sh '''
-                        mkdir -p ~/.ssh
-                        chmod 700 ~/.ssh
+                echo 'Starting deployment...'
 
-                        ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+                sh """
+                    scp -o StrictHostKeyChecking=no target/${JAR_FILE} ${DEPLOY_USER}@${DEPLOY_HOST}:/home/${DEPLOY_USER}/
+                """
 
-                        scp target/$JAR_FILE \
-                        $DEPLOY_USER@$DEPLOY_HOST:~/day5-app/app.jar
-
-                        ssh $DEPLOY_USER@$DEPLOY_HOST \
-                        'java -jar ~/day5-app/app.jar'
-                    '''
-                }
+                echo 'JAR file transferred successfully'
             }
         }
     }
 
     post {
-        always {
-            echo 'Pipeline execution completed'
-        }
-
         success {
-            echo 'Application deployed successfully!'
+            echo 'Jenkins CI/CD Pipeline SUCCESS!'
         }
 
         failure {
-            echo 'Pipeline failed. Check Console Output.'
+            echo 'Jenkins CI/CD Pipeline FAILED!'
+        }
+
+        always {
+            echo 'Pipeline execution completed'
         }
     }
 }
+
